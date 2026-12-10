@@ -143,7 +143,7 @@ class WFX(HasAtoms, HasData, ReadFile):
         return self.raw_data
 
     def ensure_model(self, method: str, overwrite: bool = False):
-        """Keep one populated Model section and preserve the rest of the WFX."""
+        """Keep one populated Model section, replacing it when overwrite is true."""
         start = None
         model_lines = []
         sections = {}

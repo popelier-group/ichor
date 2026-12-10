@@ -77,7 +77,7 @@ def submit_points_directory_to_aimall(
 def add_method_and_get_wfx_paths(
     points: Union[PointsDirectory, List[PointDirectory]], method: str
 ) -> List[Path]:
-    """Collect WFX inputs and fill in missing AIMAll Model sections.
+    """Collect WFX inputs and set their AIMAll Model sections to the selected method.
 
     :param points: A PointsDirectory instance, or a list of the PointDirectory-ies whose
         wavefunctions are to be written out with the method in them.
