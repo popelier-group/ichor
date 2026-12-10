@@ -36,9 +36,15 @@ class WFX(HasAtoms, HasData, ReadFile):
     _energy = "energy = t + vne + vee + vnn"
     _virial = "virial ratio (-v/t)"
     _metadata = {
-        "title", "model", "number of nuclei", "number of primitives",
-        "number of occupied molecular orbitals", "atomic numbers",
-        "nuclear cartesian coordinates", _energy, _virial,
+        "title",
+        "model",
+        "number of nuclei",
+        "number of primitives",
+        "number of occupied molecular orbitals",
+        "atomic numbers",
+        "nuclear cartesian coordinates",
+        _energy,
+        _virial,
     }
 
     def __init__(self, path: Union[Path, str], method: str = None):
@@ -136,7 +142,7 @@ class WFX(HasAtoms, HasData, ReadFile):
     def properties(self) -> Dict[str, float]:
         return self.raw_data
 
-    def ensure_model(self, method: str):
+    def ensure_model(self, method: str, overwrite: bool = False):
         """Keep one populated Model section and preserve the rest of the WFX."""
         start = None
         model_lines = []
@@ -157,7 +163,9 @@ class WFX(HasAtoms, HasData, ReadFile):
                 elif start is not None and tag:
                     model_lines.append(line.strip())
 
-            if keep is not None and len(sections) == 1:
+            if overwrite:
+                keep = None
+            elif keep is not None and len(sections) == 1:
                 return
             if keep is None and (
                 not method

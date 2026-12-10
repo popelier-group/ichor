@@ -235,6 +235,17 @@ def test_wfx_model_is_added_without_changing_the_payload(tmp_path):
     assert WFX(path).method == "B3LYP"
 
 
+def test_wfx_model_can_be_overwritten(tmp_path):
+    path = tmp_path / "water.wfx"
+    path.write_text(f"<Model>\nB3LYP\n</Model>\n{WFX_TEXT}")
+
+    WFX(path).ensure_model("PBE", overwrite=True)
+
+    assert path.read_text().count("<Model>") == 1
+    assert WFX(path).method == "PBE"
+    assert WFX_TEXT in path.read_text()
+
+
 @pytest.mark.parametrize("existing_model", ["", "PBE"])
 def test_wfx_model_sections_are_deduplicated(tmp_path, existing_model):
     path = tmp_path / "water.wfx"
