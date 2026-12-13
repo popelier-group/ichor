@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from logging import warning
 from pathlib import Path
 from typing import Union
 
@@ -23,6 +24,8 @@ SUBMIT_AIMALL_MENU_DESCRIPTION = MenuDescription(
     "Submit AIMAll Menu",
     subtitle="Use this menu to submit a PointsDirectory to AIMAll.\n",
 )
+
+aimall_functionals = ["LSDA", "PBE", "PBE0", "B3LYP", "M062X"]
 
 gaussian_to_aimall_functionals = {
     "SVWN": "LSDA",
@@ -64,6 +67,26 @@ class SubmitAIMALLMenuOptions(MenuOptions):
             pd_path.suffix != PointsDirectoryParent._suffix
         ):
             return f"Current path: {pd_path} might not be PointsDirectory-like)."
+
+    def check_method(self):
+        """Checks whether the given method is valid for AIMAll."""
+        selected_method = self.selected_method.upper().strip()
+        gjf_method = (
+            SubmitAIMALLFunctions.get_default_method(
+                self.selected_points_directory_path
+            )
+            .upper()
+            .strip()
+        )
+
+        if selected_method not in aimall_functionals:
+            return f"Method '{selected_method}' is not valid for AIMAll."
+
+        if gjf_method != selected_method:
+            return (
+                f"Warning: Selected method '{selected_method}' "
+                f"does not match GJF method '{gjf_method}'."
+            )
 
 
 # initialize dataclass for storing information for menu
