@@ -80,8 +80,10 @@ class SubmitAIMALLMenuOptions(MenuOptions):
         )
 
         if selected_method not in aimall_functionals:
-            return f"Method '{selected_method}' is not valid for AIMAll."
-
+            return (
+                f"Method '{selected_method}' is not a supported AIMAll functional. "
+                f"Supported functionals are: {', '.join(aimall_functionals)}."
+            )
         if gjf_method != selected_method:
             return (
                 f"Warning: Selected method '{selected_method}' "
