@@ -70,6 +70,14 @@ submit_aimall_menu_options = SubmitAIMALLMenuOptions(
 class SubmitAIMALLFunctions:
     """Functions that run when menu items are selected"""
 
+    def get_default_method(pd_path: Path) -> str:
+        """Read the method from the first available GJF file."""
+        for point in PointsDirectory(pd_path):
+            if point.gjf:
+                return point.gjf.method
+
+        return SUBMIT_AIMALL_MENU_DEFAULTS["default_method"]
+
     @staticmethod
     def select_points_directory():
         """Asks user to update points directory and then updates PointsDirectoryMenuOptions instance."""
@@ -80,6 +88,7 @@ class SubmitAIMALLFunctions:
         submit_aimall_menu_options.selected_points_directory_path = (
             ichor.cli.global_menu_variables.SELECTED_POINTS_DIRECTORY_PATH
         )
+        submit_aimall_menu_options.selected_method = get_default_method(pd_path)
 
     @staticmethod
     def select_method():
