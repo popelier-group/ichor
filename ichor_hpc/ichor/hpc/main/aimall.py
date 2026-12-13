@@ -94,7 +94,8 @@ def add_method_and_get_wfx_paths(
             warn(f"WFX file of point {point.path} does not exist.")
             continue
         try:
-            wfx.ensure_model(method, overwrite=True)
+            wfx.method = method
+            wfx.write_method()
         except (OSError, ValueError, StopIteration) as exc:
             warn(f"Could not prepare {wfx.path} for AIMAll: {exc}")
             continue

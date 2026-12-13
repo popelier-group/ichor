@@ -142,9 +142,50 @@ class WFX(HasAtoms, HasData, ReadFile):
     def properties(self) -> Dict[str, float]:
         return self.raw_data
 
-    def write_method(self, path: Path):
+    def write_method(self, path: Path = None):
+        """Write one Model section after the title, leaving HF files unchanged."""
+        method = self.method
+        if not method or not method.strip():
+            raise ValueError("Expected a WFX method on one line")
+        method = method.strip()
+        if method.upper() == "HF":
+            return
 
-         # do not modify header line with method if the method is HF
-        if self.method != "HF":
-            with open(self.path, "r") as f:
-                
+        path = Path(path) if path is not None else self.path
+        temporary_path = None
+        try:
+            with path.open("rb") as source, NamedTemporaryFile(
+                dir=path.parent, delete=False
+            ) as target:
+                temporary_path = Path(target.name)
+                in_model = False
+                written = False
+                for line in source:
+                    tag = line.strip().lower()
+                    if in_model:
+                        if tag == b"</model>":
+                            in_model = False
+                        elif tag.startswith(b"<"):
+                            raise ValueError(f"Malformed Model section in {path}")
+                        continue
+                    if tag == b"<model>":
+                        in_model = True
+                        continue
+                    target.write(line)
+                    if tag == b"</title>" and not written:
+                        newline = b"\r\n" if line.endswith(b"\r\n") else b"\n"
+                        if not line.endswith(b"\n"):
+                            target.write(newline)
+                        target.write(
+                            newline.join(
+                                [b"<Model>", method.encode("ascii"), b"</Model>", b""]
+                            )
+                        )
+                        written = True
+                if in_model or not written:
+                    raise ValueError(f"Unclosed Model or missing </Title> in {path}")
+            copymode(path, temporary_path)
+            temporary_path.replace(path)
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
