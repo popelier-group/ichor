@@ -236,8 +236,6 @@ def test_wfx_model_is_added_without_changing_the_payload(tmp_path):
     model = newline.join([b"<Model>", b"B3LYP", b"</Model>", b""])
     assert path.read_bytes() == original.replace(title_end, title_end + model)
     assert WFX(path).method == "B3LYP"
-    WFX(path).ensure_model("PBE")
-    assert WFX(path).method == "B3LYP"
 
 
 def test_wfx_write_method_leaves_hf_unchanged(tmp_path):
@@ -251,7 +249,7 @@ def test_wfx_model_can_be_overwritten(tmp_path):
     path = tmp_path / "water.wfx"
     path.write_text(f"<Model>\nB3LYP\n</Model>\n{WFX_TEXT}")
 
-    WFX(path).ensure_model("PBE", overwrite=True)
+    WFX(path, method="PBE").write_method()
 
     assert path.read_text().count("<Model>") == 1
     assert WFX(path).method == "PBE"
@@ -265,12 +263,11 @@ def test_wfx_model_sections_are_deduplicated(tmp_path, existing_model):
         f"<Model>\n{existing_model}\n</Model>\n{WFX_TEXT}<Model>\n\n</Model>\n"
     )
 
-    WFX(path).ensure_model("B3LYP")
+    WFX(path, method="B3LYP").write_method()
 
     assert path.read_text().count("<Model>") == 1
-    assert WFX(path).method == (existing_model or "B3LYP")
-    model = existing_model or "B3LYP"
-    assert path.read_text().replace(f"<Model>\n{model}\n</Model>\n", "") == WFX_TEXT
+    assert WFX(path).method == "B3LYP"
+    assert path.read_text().replace("<Model>\nB3LYP\n</Model>\n", "") == WFX_TEXT
 
 
 def test_wfx_with_a_duplicated_payload_is_incomplete(tmp_path):
