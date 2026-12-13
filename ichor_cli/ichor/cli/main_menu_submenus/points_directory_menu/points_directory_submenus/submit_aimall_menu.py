@@ -38,6 +38,7 @@ SUBMIT_AIMALL_MENU_DEFAULTS = {
     "default_encomp": 3,
 }
 
+
 # dataclass used to store values for SubmitAIMALLMenu
 @dataclass
 class SubmitAIMALLMenuOptions(MenuOptions):
@@ -79,11 +80,10 @@ class SubmitAIMALLFunctions:
     def get_default_method(pd_path: Path) -> str:
         """Read the method from the first available GJF file."""
         for point in PointsDirectory(pd_path):
-            if point.gjf && point.gjf in gaussian_to_aimall_functionals.keys():
-                return point.gjf.method
-
-        if point.gjf in gaussian_to_aimall_functionals.keys():
-            return gaussian_to_aimall_functionals[point.gjf.method]
+            if point.gjf and point.gjf in gaussian_to_aimall_functionals.keys():
+                return gaussian_to_aimall_functionals[point.gjf.method]
+            else:
+                return point.gjf
 
         return SUBMIT_AIMALL_MENU_DEFAULTS["default_method"]
 
