@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from logging import warning
 from pathlib import Path
 from typing import Union
 
@@ -23,6 +24,14 @@ SUBMIT_AIMALL_MENU_DESCRIPTION = MenuDescription(
     "Submit AIMAll Menu",
     subtitle="Use this menu to submit a PointsDirectory to AIMAll.\n",
 )
+
+aimall_functionals = ["LSDA", "PBE", "PBE0", "B3LYP", "M062X"]
+
+gaussian_to_aimall_functionals = {
+    "SVWN": "LSDA",
+    "PBEPBE": "PBE",
+    "PBE1PBE": "PBE0",
+}
 
 # TODO: possibly make this be read from a file
 SUBMIT_AIMALL_MENU_DEFAULTS = {
@@ -59,6 +68,28 @@ class SubmitAIMALLMenuOptions(MenuOptions):
         ):
             return f"Current path: {pd_path} might not be PointsDirectory-like)."
 
+    def check_method(self):
+        """Checks whether the given method is valid for AIMAll."""
+        selected_method = self.selected_method.upper().strip()
+        gjf_method = (
+            SubmitAIMALLFunctions.get_default_method(
+                self.selected_points_directory_path
+            )
+            .upper()
+            .strip()
+        )
+
+        if selected_method not in aimall_functionals:
+            return (
+                f"Method '{selected_method}' is not a supported AIMAll functional. "
+                f"Supported functionals are: {', '.join(aimall_functionals)}."
+            )
+        if gjf_method != selected_method:
+            return (
+                f"Warning: Selected method '{selected_method}' "
+                f"does not match GJF method '{gjf_method}'."
+            )
+
 
 # initialize dataclass for storing information for menu
 submit_aimall_menu_options = SubmitAIMALLMenuOptions(
@@ -71,6 +102,23 @@ class SubmitAIMALLFunctions:
     """Functions that run when menu items are selected"""
 
     @staticmethod
+    def get_default_method(pd_path: Path) -> str:
+        """Read the method from the first available GJF file."""
+        for point in PointsDirectory(pd_path):
+            gjf = point.gjf
+            if not gjf:
+                continue
+
+            method = gjf.method
+            if not method or not method.strip():
+                continue
+
+            method = method.strip()
+            return gaussian_to_aimall_functionals.get(method.upper(), method)
+
+        return SUBMIT_AIMALL_MENU_DEFAULTS["default_method"]
+
+    @staticmethod
     def select_points_directory():
         """Asks user to update points directory and then updates PointsDirectoryMenuOptions instance."""
         pd_path = user_input_path("Change PointsDirectory Path: ")
@@ -79,6 +127,9 @@ class SubmitAIMALLFunctions:
         ).absolute()
         submit_aimall_menu_options.selected_points_directory_path = (
             ichor.cli.global_menu_variables.SELECTED_POINTS_DIRECTORY_PATH
+        )
+        submit_aimall_menu_options.selected_method = (
+            SubmitAIMALLFunctions.get_default_method(pd_path)
         )
 
     @staticmethod

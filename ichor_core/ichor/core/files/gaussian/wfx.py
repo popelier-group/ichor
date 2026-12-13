@@ -142,58 +142,50 @@ class WFX(HasAtoms, HasData, ReadFile):
     def properties(self) -> Dict[str, float]:
         return self.raw_data
 
-    def ensure_model(self, method: str):
-        """Keep one populated Model section and preserve the rest of the WFX."""
-        start = None
-        model_lines = []
-        sections = {}
-        keep = None
-        with self.path.open("rb") as source:
-            for index, line in enumerate(source):
-                tag = line.strip().lower()
-                if tag == b"<model>":
-                    start = index
-                    model_lines = []
-                elif tag == b"</model>" and start is not None:
-                    sections[start] = index
-                    if model_lines:
-                        keep = start
-                        self.method = b" ".join(model_lines).decode("ascii")
-                    start = None
-                elif start is not None and tag:
-                    model_lines.append(line.strip())
+    def write_method(self, path: Path = None):
+        """Write one Model section after the title, leaving HF files unchanged."""
+        method = self.method
+        if not method or not method.strip():
+            raise ValueError("Expected a WFX method on one line")
+        method = method.strip()
+        if method.upper() == "HF":
+            return
 
-            if keep is not None and len(sections) == 1:
-                return
-            if keep is None and (
-                not method
-                or not method.strip()
-                or not method.isascii()
-                or any(c in method for c in "<>\r\n")
-            ):
-                raise ValueError("Expected a WFX model on one line")
-            source.seek(0)
-            self._write_model(source, method, sections, keep)
-
-        if keep is None:
-            self.method = method
-
-    def _write_model(self, source, method, sections, keep):
+        path = Path(path) if path is not None else self.path
         temporary_path = None
         try:
-            with NamedTemporaryFile(dir=self.path.parent, delete=False) as target:
+            with path.open("rb") as source, NamedTemporaryFile(
+                dir=path.parent, delete=False
+            ) as target:
                 temporary_path = Path(target.name)
-                if keep is None:
-                    target.write(f"<Model>\n{method}\n</Model>\n".encode("ascii"))
-                skip_through = -1
-                for index, line in enumerate(source):
-                    if index in sections and index != keep:
-                        skip_through = sections[index]
-                    if index > skip_through:
-                        target.write(line)
-            copymode(self.path, temporary_path)
-            source.close()
-            temporary_path.replace(self.path)
+                in_model = False
+                written = False
+                for line in source:
+                    tag = line.strip().lower()
+                    if in_model:
+                        if tag == b"</model>":
+                            in_model = False
+                        elif tag.startswith(b"<"):
+                            raise ValueError(f"Malformed Model section in {path}")
+                        continue
+                    if tag == b"<model>":
+                        in_model = True
+                        continue
+                    target.write(line)
+                    if tag == b"</title>" and not written:
+                        newline = b"\r\n" if line.endswith(b"\r\n") else b"\n"
+                        if not line.endswith(b"\n"):
+                            target.write(newline)
+                        target.write(
+                            newline.join(
+                                [b"<Model>", method.encode("ascii"), b"</Model>", b""]
+                            )
+                        )
+                        written = True
+                if in_model or not written:
+                    raise ValueError(f"Unclosed Model or missing </Title> in {path}")
+            copymode(path, temporary_path)
+            temporary_path.replace(path)
         finally:
             if temporary_path is not None:
                 temporary_path.unlink(missing_ok=True)

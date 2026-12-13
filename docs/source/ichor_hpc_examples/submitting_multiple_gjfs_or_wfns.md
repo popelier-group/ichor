@@ -33,10 +33,9 @@ submit_points_directory_to_aimall("water_no_angle_change")
 
 This will queue up AIMALL jobs for all the .wfx files that were found in the given directory.
 
-AIMAll reads the calculation method from the WFX `<Model>` section. Ichor preserves
-that section when it is present. When it is missing, Ichor uses the method from the
-point's Gaussian input, or the `method` argument (default `B3LYP`) if the input
-method is unavailable.
+The `method` argument controls the calculation method written to every WFX
+`<Model>` section (default `B3LYP`). It overrides any existing WFX model; the
+method in the point's Gaussian input is not used.
 
 For older point directories with only WFN output, submit the points to Gaussian
 again to generate WFX before submitting them to AIMAll. Ichor updates legacy

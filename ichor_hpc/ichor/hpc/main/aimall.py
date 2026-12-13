@@ -35,7 +35,7 @@ def submit_points_directory_to_aimall(
         PointsDirectory instance, or a list of the PointDirectory-ies of interest. The
         last of these is used to submit only some of the points of a PointsDirectory,
         such as the ones which have to be calculated again.
-    :param method: Fallback functional when the WFX has no Model and the GJF has no method.
+    :param method: Functional to write into each WFX for AIMAll.
         Note that only HF, B3LYP, M062X, PBE are supported.
     :param ncores: Number of cores to run AIMAll with, defaults to 2
     :param naat: Number of atoms at a time, defaults to 1
@@ -77,11 +77,11 @@ def submit_points_directory_to_aimall(
 def add_method_and_get_wfx_paths(
     points: Union[PointsDirectory, List[PointDirectory]], method: str
 ) -> List[Path]:
-    """Collect WFX inputs and fill in missing AIMAll Model sections.
+    """Collect WFX inputs and set their AIMAll Model sections to the selected method.
 
     :param points: A PointsDirectory instance, or a list of the PointDirectory-ies whose
         wavefunctions are to be written out with the method in them.
-    :param method: The method (functional) used in the Gaussian calculation.
+    :param method: The user-selected functional to write into the WFX files.
     """
 
     wfxs = []
@@ -94,12 +94,8 @@ def add_method_and_get_wfx_paths(
             warn(f"WFX file of point {point.path} does not exist.")
             continue
         try:
-            model = wfx.method
-            if not model:
-                gjf = point.gjf
-                gjf_method = gjf.method if gjf and not isinstance(gjf, list) else None
-                model = gjf_method or method
-            wfx.ensure_model(model)
+            wfx.method = method
+            wfx.write_method()
         except (OSError, ValueError, StopIteration) as exc:
             warn(f"Could not prepare {wfx.path} for AIMAll: {exc}")
             continue
