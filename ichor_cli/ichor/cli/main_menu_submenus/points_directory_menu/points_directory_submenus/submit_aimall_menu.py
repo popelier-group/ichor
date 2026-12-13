@@ -80,10 +80,16 @@ class SubmitAIMALLFunctions:
     def get_default_method(pd_path: Path) -> str:
         """Read the method from the first available GJF file."""
         for point in PointsDirectory(pd_path):
-            if point.gjf and point.gjf in gaussian_to_aimall_functionals.keys():
-                return gaussian_to_aimall_functionals[point.gjf.method]
-            else:
-                return point.gjf
+            gjf = point.gjf
+            if not gjf:
+                continue
+
+            method = gjf.method
+            if not method or not method.strip():
+                continue
+
+            method = method.strip()
+            return gaussian_to_aimall_functionals.get(method.upper(), method)
 
         return SUBMIT_AIMALL_MENU_DEFAULTS["default_method"]
 
