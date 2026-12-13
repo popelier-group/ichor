@@ -24,6 +24,12 @@ SUBMIT_AIMALL_MENU_DESCRIPTION = MenuDescription(
     subtitle="Use this menu to submit a PointsDirectory to AIMAll.\n",
 )
 
+gaussian_to_aimall_functionals = {
+    "SVWN": "LSDA",
+    "PBEPBE": "PBE",
+    "PBE1PBE": "PBE0",
+}
+
 # TODO: possibly make this be read from a file
 SUBMIT_AIMALL_MENU_DEFAULTS = {
     "default_method": "b3lyp",
@@ -31,7 +37,6 @@ SUBMIT_AIMALL_MENU_DEFAULTS = {
     "default_naat": 1,
     "default_encomp": 3,
 }
-
 
 # dataclass used to store values for SubmitAIMALLMenu
 @dataclass
@@ -74,8 +79,11 @@ class SubmitAIMALLFunctions:
     def get_default_method(pd_path: Path) -> str:
         """Read the method from the first available GJF file."""
         for point in PointsDirectory(pd_path):
-            if point.gjf:
+            if point.gjf && point.gjf in gaussian_to_aimall_functionals.keys():
                 return point.gjf.method
+
+        if point.gjf in gaussian_to_aimall_functionals.keys():
+            return gaussian_to_aimall_functionals[point.gjf.method]
 
         return SUBMIT_AIMALL_MENU_DEFAULTS["default_method"]
 
