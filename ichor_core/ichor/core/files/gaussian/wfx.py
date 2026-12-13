@@ -142,60 +142,9 @@ class WFX(HasAtoms, HasData, ReadFile):
     def properties(self) -> Dict[str, float]:
         return self.raw_data
 
-    def ensure_model(self, method: str, overwrite: bool = False):
-        """Keep one populated Model section, replacing it when overwrite is true."""
-        start = None
-        model_lines = []
-        sections = {}
-        keep = None
-        with self.path.open("rb") as source:
-            for index, line in enumerate(source):
-                tag = line.strip().lower()
-                if tag == b"<model>":
-                    start = index
-                    model_lines = []
-                elif tag == b"</model>" and start is not None:
-                    sections[start] = index
-                    if model_lines:
-                        keep = start
-                        self.method = b" ".join(model_lines).decode("ascii")
-                    start = None
-                elif start is not None and tag:
-                    model_lines.append(line.strip())
+    def write_method(self, path: Path):
 
-            if overwrite:
-                keep = None
-            elif keep is not None and len(sections) == 1:
-                return
-            if keep is None and (
-                not method
-                or not method.strip()
-                or not method.isascii()
-                or any(c in method for c in "<>\r\n")
-            ):
-                raise ValueError("Expected a WFX model on one line")
-            source.seek(0)
-            self._write_model(source, method, sections, keep)
-
-        if keep is None:
-            self.method = method
-
-    def _write_model(self, source, method, sections, keep):
-        temporary_path = None
-        try:
-            with NamedTemporaryFile(dir=self.path.parent, delete=False) as target:
-                temporary_path = Path(target.name)
-                if keep is None:
-                    target.write(f"<Model>\n{method}\n</Model>\n".encode("ascii"))
-                skip_through = -1
-                for index, line in enumerate(source):
-                    if index in sections and index != keep:
-                        skip_through = sections[index]
-                    if index > skip_through:
-                        target.write(line)
-            copymode(self.path, temporary_path)
-            source.close()
-            temporary_path.replace(self.path)
-        finally:
-            if temporary_path is not None:
-                temporary_path.unlink(missing_ok=True)
+         # do not modify header line with method if the method is HF
+        if self.method != "HF":
+            with open(self.path, "r") as f:
+                
